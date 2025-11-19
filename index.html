@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F.C.Consumers Sales Tracker</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e40af;
+            --bg: #f3f4f6;
+            --white: #ffffff;
+            --text: #1f2937;
+            --danger: #dc2626;
+            --success: #16a34a;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* PAGE LAYOUT */
+        .page {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--bg);
+        }
+
+        .active {
+            display: flex;
+        }
+
+        /* HEADER */
+        header {
+            background: var(--primary);
+            color: var(--white);
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        /* SCROLLABLE CONTENT AREA */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        /* CARDS & INPUTS */
+        .card {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        /* PRODUCT ROW GRID */
+        .product-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: end;
+        }
+
+        .product-title {
+            grid-column: 1 / -1;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 5px;
+        }
+
+        /* BUTTONS */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn:active { opacity: 0.8; }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-secondary { background: var(--white); border: 2px solid var(--primary); color: var(--primary); }
+        .btn-danger { background: var(--danger); color: var(--white); }
+        .btn-success { background: var(--success); color: var(--white); }
+        
+        .btn-add {
+            background: #4b5563;
+            color: white;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* NEW PRODUCT LIST */
+        .new-prod-item {
+            display: flex;
+            justify-content: space-between;
+            background: #f8fafc;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+
+        /* SALES RECORD LIST IN OWNER MODE */
+        .sale-record {
+            background: white;
+            border-left: 4px solid var(--primary);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        .sale-header { font-weight: bold; display: flex; justify-content: space-between; border-bottom:1px solid #eee; padding-bottom:5px; margin-bottom:5px;}
+        .sale-detail-box { background: #f8f9fa; padding: 8px; border-radius: 5px; font-size: 0.85rem; color: #333; }
+        .detail-line { display: flex; justify-content: space-between; margin-bottom: 3px; }
+        .total-highlight { color: var(--success); font-weight: bold; font-size: 1rem; margin-top: 8px; text-align: right; }
+
+        /* UTILS */
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="homePage" class="page active">
+        <header>F.C.Consumers Sales Tracker</header>
+        <div class="content" style="display: flex; flex-direction: column; justify-content: center;">
+            <button class="btn btn-primary" onclick="navTo('employeePage')">Employee Panel</button>
+            <button class="btn btn-secondary" onclick="checkOwnerSession()">Owner Mode</button>
+        </div>
+    </div>
+
+    <div id="employeePage" class="page">
+        <header>
+            <span onclick="navTo('homePage')" style="float:left; cursor:pointer;">&#8592;</span>
+            New Sale Entry
+        </header>
+        <div class="content">
+            
+            <div class="card">
+                <label>Employee Name</label>
+                <input type="text" id="employee_name" placeholder="Enter Employee Name" autocomplete="off">
+            </div>
+
+            <div class="card">
+                <h3>Fixed Products</h3>
+                
+                <div class="product-title">1. Vixol</div>
+                <div class="product-row">
+                    <div>
+                        <label>Pieces (Qty)</label>
+                        <input type="number" id="vixol_pcs" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Rate (Taka)</label>
+                        <input type="number" id="vixol_taka" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="product-title">2. TC</div>
+                <div class="product-row">
+                    <div>
+                        <label>Pieces (Qty)</label>
+                        <input type="number" id="tc_pcs" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Rate (Taka)</label>
+                        <input type="number" id="tc_taka" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="product-title">3. Detergent</div>
+                <div class="product-row">
+                    <div>
+                        <label>Pieces (Qty)</label>
+                        <input type="number" id="detergent_pcs" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Rate (Taka)</label>
+                        <input type="number" id="detergent_taka" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="product-title">4. Damp Crash</div>
+                <div class="product-row">
+                    <div>
+                        <label>Pieces (Qty)</label>
+                        <input type="number" id="dampcrash_pcs" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Rate (Taka)</label>
+                        <input type="number" id="dampcrash_taka" placeholder="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>New Products</h3>
+                
+                <input type="text" id="new_prod_name" placeholder="Product Name" style="margin-bottom: 10px;">
+                
+                <div class="product-row">
+                    <div>
+                        <input type="number" id="new_prod_pcs" placeholder="Qty (Pcs)">
+                    </div>
+                    <div>
+                        <input type="number" id="new_prod_taka" placeholder="Total Taka">
+                    </div>
+                </div>
+
+                <button class="btn btn-add" onclick="addNewProduct()">+ Add to List</button>
+                
+                <div id="newProductListDisplay" style="margin-top: 10px;">
+                    </div>
+            </div>
+
+            <button class="btn btn-success" onclick="submitSales()">SUBMIT SALES</button>
+            <div style="height: 200px;"></div>
+        </div>
+    </div>
+
+    <div id="ownerLoginPage" class="page">
+        <header>
+            <span onclick="navTo('homePage')" style="float:left; cursor:pointer;">&#8592;</span>
+            Owner Login
+        </header>
+        <div class="content" style="display: flex; flex-direction: column; justify-content: center;">
+            <div class="card">
+                <label>Password</label>
+                <input type="password" id="ownerPass" placeholder="Enter Password">
+                <button class="btn btn-primary" onclick="verifyOwner()">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ownerDashboard" class="page">
+        <header>Admin Dashboard</header>
+        <div class="content">
+            <div class="card">
+                <h3>Sales History</h3>
+                <div id="salesHistoryList">
+                    </div>
+                <button class="btn btn-danger" onclick="clearAllData()" style="margin-top:20px; font-size: 0.8rem;">Reset Database</button>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="ownerLogout()">LOGOUT</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GLOBAL VARIABLES ---
+        let newProductList = [];
+        const OWNER_PASS = "NAZRUL";
+
+        // --- NAVIGATION ---
+        function navTo(pageId) {
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // --- EMPLOYEE LOGIC ---
+
+        function addNewProduct() {
+            const name = document.getElementById('new_prod_name').value.trim();
+            const pcs = parseFloat(document.getElementById('new_prod_pcs').value);
+            const taka = parseFloat(document.getElementById('new_prod_taka').value);
+
+            // Validation: Must have Name, Qty, and Taka
+            if (!name || isNaN(pcs) || isNaN(taka)) {
+                alert("Please enter Product Name, Quantity, and Total Taka.");
+                return;
+            }
+
+            newProductList.push({ name: name, pcs: pcs, taka: taka });
+            renderNewProdList();
+            
+            // Clear fields
+            document.getElementById('new_prod_name').value = '';
+            document.getElementById('new_prod_pcs').value = '';
+            document.getElementById('new_prod_taka').value = '';
+        }
+
+        function renderNewProdList() {
+            const container = document.getElementById('newProductListDisplay');
+            container.innerHTML = '';
+            newProductList.forEach((item, index) => {
+                container.innerHTML += `
+                    <div class="new-prod-item">
+                        <span>${item.name} <small>(${item.pcs} pcs)</small></span>
+                        <strong>${item.taka} tk</strong>
+                    </div>
+                `;
+            });
+        }
+
+        function submitSales() {
+            const employeeName = document.getElementById('employee_name').value.trim();
+            if (!employeeName) {
+                alert("Error: Employee Name is required!");
+                return;
+            }
+
+            const getNum = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+            const vixol_pcs = getNum('vixol_pcs');
+            const vixol_taka = getNum('vixol_taka'); 
+            
+            const tc_pcs = getNum('tc_pcs');
+            const tc_taka = getNum('tc_taka');
+
+            const detergent_pcs = getNum('detergent_pcs');
+            const detergent_taka = getNum('detergent_taka');
+
+            const dampcrash_pcs = getNum('dampcrash_pcs');
+            const dampcrash_taka = getNum('dampcrash_taka');
+
+            const total_fixed_taka = 
+                (vixol_pcs * vixol_taka) +
+                (tc_pcs * tc_taka) +
+                (detergent_pcs * detergent_taka) +
+                (dampcrash_pcs * dampcrash_taka);
+
+            const total_newproduct_taka = newProductList.reduce((sum, item) => sum + item.taka, 0);
+
+            const grand_total = total_fixed_taka + total_newproduct_taka;
+
+            const saleRecord = {
+                id: Date.now(),
+                date: new Date().toLocaleString(),
+                employee_name: employeeName,
+                vixol: { pcs: vixol_pcs, rate: vixol_taka },
+                tc: { pcs: tc_pcs, rate: tc_taka },
+                detergent: { pcs: detergent_pcs, rate: detergent_taka },
+                dampcrash: { pcs: dampcrash_pcs, rate: dampcrash_taka },
+                new_products: newProductList,
+                total_fixed_taka: total_fixed_taka,
+                total_newproduct_taka: total_newproduct_taka,
+                grand_total: grand_total
+            };
+
+            let allSales = JSON.parse(localStorage.getItem('sales_data')) || [];
+            allSales.push(saleRecord);
+            localStorage.setItem('sales_data', JSON.stringify(allSales));
+
+            alert("Sales Saved Successfully!");
+            resetEmployeeForm();
+            navTo('homePage');
+        }
+
+        function resetEmployeeForm() {
+            document.getElementById('employee_name').value = '';
+            const inputs = document.querySelectorAll('#employeePage input[type="number"], #employeePage input[type="text"]');
+            inputs.forEach(i => i.value = '');
+            newProductList = [];
+            renderNewProdList();
+        }
+
+        // --- OWNER LOGIC ---
+
+        function checkOwnerSession() {
+            const isLogged = sessionStorage.getItem('owner_logged_in');
+            if (isLogged === 'true') {
+                loadOwnerDashboard();
+            } else {
+                navTo('ownerLoginPage');
+            }
+        }
+
+        function verifyOwner() {
+            const pass = document.getElementById('ownerPass').value;
+            if (pass === OWNER_PASS) {
+                sessionStorage.setItem('owner_logged_in', 'true');
+                document.getElementById('ownerPass').value = '';
+                loadOwnerDashboard();
+            } else {
+                alert("Wrong Password!");
+            }
+        }
+
+        function loadOwnerDashboard() {
+            navTo('ownerDashboard');
+            const list = document.getElementById('salesHistoryList');
+            const allSales = JSON.parse(localStorage.getItem('sales_data')) || [];
+
+            if (allSales.length === 0) {
+                list.innerHTML = "<p>No sales records found.</p>";
+                return;
+            }
+
+            list.innerHTML = allSales.map(sale => {
+                // GENERATE DETAILS HTML
+                let detailsHtml = "";
+
+                if(sale.vixol.pcs > 0) detailsHtml += `<div class="detail-line"><span>Vixol (${sale.vixol.pcs}pc x ${sale.vixol.rate})</span> <span>${sale.vixol.pcs * sale.vixol.rate}</span></div>`;
+                if(sale.tc.pcs > 0) detailsHtml += `<div class="detail-line"><span>TC (${sale.tc.pcs}pc x ${sale.tc.rate})</span> <span>${sale.tc.pcs * sale.tc.rate}</span></div>`;
+                if(sale.detergent.pcs > 0) detailsHtml += `<div class="detail-line"><span>Detergent (${sale.detergent.pcs}pc x ${sale.detergent.rate})</span> <span>${sale.detergent.pcs * sale.detergent.rate}</span></div>`;
+                if(sale.dampcrash.pcs > 0) detailsHtml += `<div class="detail-line"><span>DampCrash (${sale.dampcrash.pcs}pc x ${sale.dampcrash.rate})</span> <span>${sale.dampcrash.pcs * sale.dampcrash.rate}</span></div>`;
+
+                // NEW PRODUCTS DETAILS WITH PCS
+                if(sale.new_products && sale.new_products.length > 0) {
+                    detailsHtml += `<div style="margin-top:6px; border-top:1px dashed #ccc; padding-top:4px; font-weight:bold; font-size:0.8rem;">Extra Items:</div>`;
+                    sale.new_products.forEach(p => {
+                        // Display Name (Qty) ---- Price
+                        detailsHtml += `<div class="detail-line"><span style="color:#666;">• ${p.name} (${p.pcs} pc)</span> <span>${p.taka}</span></div>`;
+                    });
+                }
+
+                return `
+                <div class="sale-record">
+                    <div class="sale-header">
+                        <span>${sale.employee_name}</span>
+                        <span style="font-size:0.8rem; color:#666;">${sale.date.split(',')[0]}</span>
+                    </div>
+                    <div class="sale-detail-box">
+                        ${detailsHtml}
+                    </div>
+                    <div class="total-highlight">
+                        Total: ${sale.grand_total} Tk
+                    </div>
+                </div>
+            `}).reverse().join('');
+        }
+
+        function ownerLogout() {
+            sessionStorage.removeItem('owner_logged_in');
+            if (document.activeElement) document.activeElement.blur();
+            navTo('homePage');
+        }
+
+        function clearAllData() {
+            if(confirm("Are you sure you want to delete ALL sales records?")) {
+                localStorage.removeItem('sales_data');
+                loadOwnerDashboard();
+            }
+        }
+    </script>
+</body>
+</html>
